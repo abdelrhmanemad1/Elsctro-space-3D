@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElectroSpace3D</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 16px;
+    }
+    .panel {
+      max-width: 960px;
+      margin: 0 auto 14px;
+      background: #1e293b;
+      padding: 14px 18px;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+    }
+    #plot {
+      max-width: 960px;
+      height: 520px;
+      margin: 0 auto;
+      background: #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <label>
+      <span>قيمة الشحنة Q (بالمايكروكولوم): <strong id="qVal">5</strong></span>
+      <input id="qSlider" type="range" min="-15" max="15" step="1" value="5" />
+    </label>
+    <label>
+      <span>بعد المستوى عن الشحنة d (متر): <strong id="dVal">1.0</strong></span>
+      <input id="dSlider" type="range" min="0.5" max="3.0" step="0.1" value="1.0" />
+    </label>
+    <label>
+      <span>نصف قطر مجال الرسم L (متر): <strong id="lVal">4.0</strong></span>
+      <input id="lSlider" type="range" min="2.0" max="8.0" step="0.5" value="4.0" />
+    </label>
+  </div>
+  <div id="plot"></div>
+
+  <script>
+    const k = 8.98755e9;
+    const qSlider = document.getElementById("qSlider");
+    const dSlider = document.getElementById("dSlider");
+    const lSlider = document.getElementById("lSlider");
+
+    function computeSurface() {
+      const q = parseFloat(qSlider.value) * 1e-6;
+      const d = parseFloat(dSlider.value);
+      const L = parseFloat(lSlider.value);
+
+      document.getElementById("qVal").textContent = qSlider.value;
+      document.getElementById("dVal").textContent = d.toFixed(1);
+      document.getElementById("lVal").textContent = L.toFixed(1);
+
+      const n = 45;
+      const x = [];
+      const y = [];
+      const z = [];
+
+      for (let i = 0; i < n; i++) {
+        const xv = -L + (2 * L * i) / (n - 1);
+        x.push(xv);
+        y.push(xv);
+      }
+
+      for (let j = 0; j < n; j++) {
+        const row = [];
+        for (let i = 0; i < n; i++) {
+          const r2 = x[i] * x[i] + y[j] * y[j] + d * d;
+          const potential = (k * q) / Math.sqrt(r2);
+          row.push(potential);
+        }
+        z.push(row);
+      }
+
+      Plotly.react("plot", [{
+        type: "surface",
+        x: x,
+        y: y,
+        z: z,
+        colorscale: "Viridis",
+        colorbar: { title: "V (Volt)" }
+      }], {
+        paper_bgcolor: "#1e293b",
+        plot_bgcolor: "#1e293b",
+        font: { color: "#f8fafc" },
+        margin: { l: 0, r: 0, t: 25, b: 0 },
+        scene: {
+          xaxis: { title: "X (m)" },
+          yaxis: { title: "Y (m)" },
+          zaxis: { title: "Potential V" }
+        }
+      }, { responsive: true });
+    }
+
+    [qSlider, dSlider, lSlider].forEach(el => el.addEventListener("input", computeSurface));
+    computeSurface();
+  </script>
+</body>
+</html>
